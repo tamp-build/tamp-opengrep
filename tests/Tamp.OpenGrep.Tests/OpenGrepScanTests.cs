@@ -73,13 +73,25 @@ public class OpenGrepScanTests
     }
 
     [Theory]
-    [InlineData(OpenGrepSeverity.Info, "--severity=INFO")]
-    [InlineData(OpenGrepSeverity.Warning, "--severity=WARNING")]
-    [InlineData(OpenGrepSeverity.Error, "--severity=ERROR")]
-    public void Severity_Threshold_Maps_To_Uppercase_Equals_Form(OpenGrepSeverity severity, string expectedArg)
+    [InlineData(null, new string[0])]
+    [InlineData(OpenGrepSeverity.Info, new string[0])]
+    [InlineData(OpenGrepSeverity.Warning, new[] { "--severity=WARNING", "--severity=ERROR" })]
+    [InlineData(OpenGrepSeverity.Error, new[] { "--severity=ERROR" })]
+    public void Severity_Threshold_Names_Every_Level_At_Or_Above_It(OpenGrepSeverity? severity, string[] expected)
     {
+        // opengrep's --severity is an exact match that can be repeated, not a floor (#19).
+        // Info emits nothing: no flag runs every rule, all three names would skip HIGH and CRITICAL.
         var plan = OpenGrep.Scan(s => s.AddTarget(".").SetSeverityThreshold(severity));
-        Assert.Contains(expectedArg, plan.Arguments);
+
+        string[] all = ["scan", "--sarif", .. expected, "--disable-version-check", "."];
+        Assert.Equal(all, plan.Arguments);
+    }
+
+    [Fact]
+    public void Undefined_Severity_Threshold_Throws()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => OpenGrep.Scan(s => s.AddTarget(".").SetSeverityThreshold((OpenGrepSeverity)99)));
     }
 
     [Fact]
@@ -169,6 +181,7 @@ public class OpenGrepScanTests
             "--sarif",
             "--output", "./artifacts/opengrep.sarif",
             "--severity=WARNING",
+            "--severity=ERROR",
             "--exclude=**/generated/**",
             "--disable-version-check",
             "--quiet",

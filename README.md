@@ -96,6 +96,18 @@ class Build : TampBuild
 }
 ```
 
+## Severity threshold
+
+`SetSeverityThreshold` is a floor: the rules at that level and above run. opengrep's own `--severity` flag is an exact match that can be repeated, so the wrapper names each level.
+
+| Threshold | Emitted | Rules that run |
+|---|---|---|
+| none, or `Info` | nothing | all |
+| `Warning` | `--severity=WARNING --severity=ERROR` | `WARNING`, `ERROR` |
+| `Error` | `--severity=ERROR` | `ERROR` |
+
+**A threshold of `Warning` or `Error` also skips every rule that declares `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`.** Rules may use those names, but `--severity` does not accept them (checked on opengrep 1.22.0, 1.33.1 and 2.2.0). If your rule packs use them, set no threshold and filter the SARIF output instead.
+
 ## Why no auto-bootstrap
 
 Tamp's install-source attributes (`[FromPath]`, `[FromNodeModules]`, `[NuGetPackage]`) cover the registries adopters typically reach for. `opengrep` doesn't currently distribute through any of them — it ships exclusively as signed binaries on GitHub Releases. If `opengrep` later publishes to winget / scoop / Homebrew / PyPI / NuGet, this README will be updated and (optionally) the wrapper can grow a matching install attribute.

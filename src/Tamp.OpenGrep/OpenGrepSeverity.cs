@@ -1,8 +1,10 @@
 namespace Tamp.OpenGrep;
 
 /// <summary>
-/// Severity threshold filter for the <c>opengrep scan --severity</c> flag.
-/// Findings below the threshold are suppressed.
+/// Severity floor for <see cref="OpenGrepScanSettings.SeverityThreshold"/>, lowest first.
+/// Rules below the floor do not run. These are the three names <c>opengrep scan --severity</c>
+/// accepts; see the property for what that means for rules that declare <c>LOW</c>,
+/// <c>MEDIUM</c>, <c>HIGH</c> or <c>CRITICAL</c>.
 /// </summary>
 public enum OpenGrepSeverity
 {

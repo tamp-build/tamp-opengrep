@@ -25,7 +25,26 @@ public sealed class OpenGrepScanSettings
     /// </summary>
     public string? BaselineCommit { get; set; }
 
-    /// <summary>Optional severity floor (suppress findings below this level).</summary>
+    /// <summary>
+    /// Optional severity floor: run the rules at this level and above.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// opengrep's <c>--severity</c> is not a floor. It selects rules whose severity is exactly
+    /// the one named, and it can be repeated. So the floor is expanded:
+    /// <see cref="OpenGrepSeverity.Warning"/> emits <c>--severity=WARNING --severity=ERROR</c>,
+    /// <see cref="OpenGrepSeverity.Error"/> emits <c>--severity=ERROR</c>, and
+    /// <see cref="OpenGrepSeverity.Info"/>, the lowest level, emits no flag, because opengrep
+    /// runs every applicable rule without one.
+    /// </para>
+    /// <para>
+    /// <b>A floor of Warning or Error also skips every rule that declares <c>LOW</c>,
+    /// <c>MEDIUM</c>, <c>HIGH</c> or <c>CRITICAL</c>.</b> Rules may use those names, but
+    /// <c>--severity</c> accepts only <c>INFO</c>, <c>WARNING</c> and <c>ERROR</c> (checked on
+    /// opengrep 1.22.0, 1.33.1 and 2.2.0), so there is no way to ask for them. If your rule
+    /// packs use them, leave this null and filter the SARIF output instead.
+    /// </para>
+    /// </remarks>
     public OpenGrepSeverity? SeverityThreshold { get; set; }
 
     /// <summary>Exclude glob patterns (relative to repo root).</summary>
@@ -90,7 +109,8 @@ public sealed class OpenGrepScanSettings
 
         if (SeverityThreshold is { } sev)
         {
-            args.Add($"--severity={SeverityToWire(sev)}");
+            foreach (var level in SeveritiesAtOrAbove(sev))
+                args.Add($"--severity={level}");
         }
 
         foreach (var exclude in Excludes)
@@ -120,11 +140,14 @@ public sealed class OpenGrepScanSettings
         };
     }
 
-    private static string SeverityToWire(OpenGrepSeverity s) => s switch
+    // --severity matches exactly, so a floor has to name every level it lets through.
+    // Info is the lowest level: naming all three would let through less than no flag does,
+    // because the flag cannot name LOW, MEDIUM, HIGH or CRITICAL.
+    private static string[] SeveritiesAtOrAbove(OpenGrepSeverity s) => s switch
     {
-        OpenGrepSeverity.Info => "INFO",
-        OpenGrepSeverity.Warning => "WARNING",
-        OpenGrepSeverity.Error => "ERROR",
+        OpenGrepSeverity.Info => [],
+        OpenGrepSeverity.Warning => ["WARNING", "ERROR"],
+        OpenGrepSeverity.Error => ["ERROR"],
         _ => throw new ArgumentOutOfRangeException(nameof(s), s, "Unknown OpenGrep severity."),
     };
 }
