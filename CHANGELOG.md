@@ -4,6 +4,20 @@ All notable changes recorded here. [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-28 - a severity threshold no longer drops the more severe findings
+
+### Fixed
+
+- **`SeverityThreshold` reported only the one level it named, not that level and above** ([#19](https://github.com/tamp-build/tamp-opengrep/issues/19)). It emitted a single `--severity`, which opengrep treats as an exact match. **Every scan run with a threshold of `Warning` or `Info` on an earlier version is missing findings**: `Warning` skipped every `ERROR` rule, and `Info` ran `INFO` rules only. The scan still exited 0 and wrote a valid SARIF file, so nothing showed that rules had been skipped.
+
+  `Warning` now emits `--severity=WARNING --severity=ERROR`. `Info`, the lowest level, now emits no flag, because opengrep runs every rule without one. `Error` emits what it did before.
+
+  **After upgrading**, run the affected scans again and do not rely on their earlier results. Expect more findings, and a gate on the finding count may start to fail: those findings were there before and were not reported.
+
+### Known limitation
+
+- A threshold of `Warning` or `Error` still skips every rule that declares `LOW`, `MEDIUM`, `HIGH` or `CRITICAL`, as it did before. opengrep rules may use those names, but `--severity` accepts only `INFO`, `WARNING` and `ERROR` (checked on 1.22.0, 1.33.1 and 2.2.0). If your rule packs use them, set no threshold and filter the SARIF output. The README and the XML docs now say this.
+
 ## [1.12.0] - 2026-11-20 - .NET 11 in, .NET 8 and .NET 9 out
 
 ### Changed
